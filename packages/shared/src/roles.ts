@@ -1,0 +1,61 @@
+/**
+ * Kliniğin rolleri ve yetkileri.
+ * Kaynak: Kapsam dokümanı §3. Nihai matris DENT-2 (klinik onayı) ile kesinleşecek.
+ */
+export const ROLES = ['YONETICI', 'HEKIM', 'GECE_HEKIMI', 'ASISTAN', 'HASTA'] as const;
+export type Role = (typeof ROLES)[number];
+
+export const PERMISSIONS = [
+  'randevu:oku',
+  'randevu:yaz',
+  'hasta:oku',
+  'hasta:yaz',
+  'anamnez:yaz',
+  'plan:oku',
+  'plan:yaz',
+  'plan:indirim',
+  'fiyat:oku',
+  'onam:yaz',
+  'seans:yaz',
+  'seans:onayla',
+  'memnuniyet:oku',
+  'recete:yaz',
+  'lab:yaz',
+  'odeme:oku',
+  'odeme:yaz',
+  'hakedis:oku',
+  'kurum:oku',
+  'stok:yaz',
+  'rapor:oku',
+  'rapor:tum-hekimler',
+  'ayar:yonet',
+  'log:oku',
+] as const;
+export type Permission = (typeof PERMISSIONS)[number];
+
+const HEKIM_YETKILERI: Permission[] = [
+  'randevu:oku', 'randevu:yaz', 'hasta:oku', 'hasta:yaz', 'anamnez:yaz',
+  'plan:oku', 'plan:yaz', 'plan:indirim', 'fiyat:oku', 'onam:yaz',
+  'seans:yaz', 'seans:onayla', 'memnuniyet:oku', 'recete:yaz', 'lab:yaz',
+  'odeme:oku', 'hakedis:oku', 'stok:yaz', 'rapor:oku',
+];
+
+export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
+  YONETICI: PERMISSIONS,
+  // 14.3: hekimler diğer hekimlerin rakamlarını görebilir
+  HEKIM: [...HEKIM_YETKILERI, 'rapor:tum-hekimler'],
+  // Gece hekimi yalnız kendi vardiyası ve rakamları
+  GECE_HEKIMI: HEKIM_YETKILERI.filter((p) => p !== 'plan:indirim'),
+  // Asistan: hakediş, memnuniyet notu ve kurum anlaşmaları hariç
+  ASISTAN: [
+    'randevu:oku', 'randevu:yaz', 'hasta:oku', 'hasta:yaz', 'anamnez:yaz',
+    'plan:oku', 'fiyat:oku', 'onam:yaz', 'seans:yaz', 'lab:yaz',
+    'odeme:oku', 'odeme:yaz', 'stok:yaz',
+  ],
+  // Hasta yalnız kendi kaydına, kendi uygulamasından erişir; fiyat görmez
+  HASTA: ['randevu:oku', 'plan:oku'],
+};
+
+export function hasPermission(role: Role, permission: Permission): boolean {
+  return ROLE_PERMISSIONS[role].includes(permission);
+}
