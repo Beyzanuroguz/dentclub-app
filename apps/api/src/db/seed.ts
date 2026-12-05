@@ -1,11 +1,12 @@
 /**
  * Geliştirme verisi: 3 ünit, örnek işlem süreleri, örnek personel.
  * Çalıştırma: pnpm --filter @dentclub/api db:seed
- * Örnek kullanıcıların şifresi DENT-28 ile hash'lenerek eklenir; burada yer tutucu tutulur.
+ * SEED_ADMIN_EMAIL ve SEED_ADMIN_PASSWORD verilirse bir yönetici kullanıcı oluşturulur.
  */
 import 'dotenv/config';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
+import { hashPassword } from '../auth/password';
 import * as schema from './schema';
 
 export const SEED_UNITS = ['Ünit 1', 'Ünit 2', 'Ünit 3'];
@@ -30,6 +31,15 @@ export async function seed(db: ReturnType<typeof drizzle<typeof schema>>): Promi
     .values(SEED_UNITS.map((name) => ({ name })))
     .onConflictDoNothing();
   await db.insert(schema.procedureTypes).values(SEED_PROCEDURES).onConflictDoNothing();
+
+  const email = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.SEED_ADMIN_PASSWORD;
+  if (email && password) {
+    await db
+      .insert(schema.users)
+      .values({ fullName: 'Yönetici', email, passwordHash: await hashPassword(password), role: 'YONETICI' })
+      .onConflictDoNothing();
+  }
 }
 
 if (typeof require !== 'undefined' && require.main === module) {
