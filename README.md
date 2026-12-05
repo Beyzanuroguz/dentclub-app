@@ -17,14 +17,16 @@ Dentclub Diş Polikliniği için randevu, hasta kaydı, anamnez, diş şeması, 
 
 ## Kurulum
 
-Gerekenler: Node.js 22+, pnpm 10, Docker (ya da yerel PostgreSQL 16).
+Gerekenler: Node.js 22+, pnpm 10, PostgreSQL 16 (bilgisayarda kurulu ya da Docker ile).
 
 ```bash
 pnpm install
-docker compose up -d                        # PostgreSQL
-cp apps/api/.env.example apps/api/.env      # JWT_SECRET ve yönetici bilgilerini değiştirin
+# PostgreSQL: bilgisayardaki sunucuda dentclub kullanıcısı ve veritabanını açın
+#   createuser -P dentclub && createdb -O dentclub dentclub
+# (Docker tercih edilirse: docker compose up -d)
+cp apps/api/.env.example apps/api/.env      # DATABASE_URL, JWT_SECRET ve yönetici bilgilerini düzenleyin
 pnpm --filter @dentclub/api db:migrate      # tabloları oluşturur
-pnpm --filter @dentclub/api db:seed         # ünitler, işlem süreleri, ilk yönetici
+pnpm --filter @dentclub/api db:seed         # ünitler, işlem süreleri, ilk yönetici; SEED_DOCTORS=1 ile 3 hekim
 pnpm dev                                    # web: http://localhost:3000  api: http://localhost:4000/api
 ```
 
