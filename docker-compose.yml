@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: dentclub
+      POSTGRES_PASSWORD: dentclub
+      POSTGRES_DB: dentclub
+    ports:
+      - "5432:5432"
+    volumes:
+      - dentclub-db:/var/lib/postgresql/data
+
+volumes:
+  dentclub-db:
