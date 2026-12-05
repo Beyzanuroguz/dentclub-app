@@ -1,5 +1,5 @@
 import type { MetaView } from '@dentclub/shared';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
 import { NewAppointmentDialog } from './components/NewAppointmentDialog';
 import { Shell, Soon } from './components/Shell';
@@ -8,12 +8,14 @@ import { Calendar } from './pages/Calendar';
 import { Dashboard } from './pages/Dashboard';
 import { Login } from './pages/Login';
 import { useRoute, useSession } from './session';
+import { Backdrop, useTheme } from './theme';
 
 interface Draft { date: string; doctorId?: string; time?: string }
 
 export function App() {
   const { user, ready } = useSession();
-  const [route, go] = useRoute('pano');
+  const [theme, setTheme] = useTheme();
+  const [route] = useRoute('pano');
   const [meta, setMeta] = useState<MetaView | null>(null);
   const [date, setDate] = useState(clinicDate);
   const [version, setVersion] = useState(0);
@@ -30,39 +32,51 @@ export function App() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  if (!ready) return null;
-  if (!user) return <Login />;
+  /** Hekimin paletteki tonu: hekim listesindeki sırası (krem, şampanya, bronz). */
+  const toneOf = useCallback(
+    (id: string) => {
+      const i = meta?.doctors.findIndex((d) => d.id === id) ?? -1;
+      return i < 0 ? null : i % 3;
+    },
+    [meta],
+  );
+
+  if (!ready) return <Backdrop />;
+  if (!user) return (<><Backdrop /><Login theme={theme} onTheme={setTheme} /></>);
 
   return (
-    <Shell route={route}>
-      {route === 'pano' && <Dashboard key={version} onNew={() => setDraft({ date: clinicDate() })} />}
-      {route === 'takvim' && (
-        <Calendar
-          date={date}
-          onDate={setDate}
-          meta={meta}
-          version={version}
-          onSlot={(doctorId, time) => setDraft({ date, doctorId, time })}
-          onNew={() => setDraft({ date })}
-        />
-      )}
-      {route !== 'pano' && route !== 'takvim' && <Soon item={route} />}
+    <>
+      <Backdrop />
+      <Shell route={route} theme={theme} onTheme={setTheme} toneOf={toneOf}>
+        {route === 'pano' && <Dashboard key={version} meta={meta} toneOf={toneOf} onNew={() => setDraft({ date: clinicDate() })} />}
+        {route === 'takvim' && (
+          <Calendar
+            date={date}
+            onDate={setDate}
+            meta={meta}
+            toneOf={toneOf}
+            version={version}
+            onSlot={(doctorId, time) => setDraft({ date, doctorId, time })}
+            onNew={() => setDraft({ date })}
+          />
+        )}
+        {route !== 'pano' && route !== 'takvim' && <Soon item={route} />}
 
-      {draft && meta && (
-        <NewAppointmentDialog
-          meta={meta}
-          initial={draft}
-          onClose={() => setDraft(null)}
-          onCreated={(a) => {
-            setDraft(null);
-            setVersion((v) => v + 1);
-            setToast(`${a.patient.name} için randevu kaydedildi.`);
-            const d = clinicDate(new Date(a.startsAt));
-            if (route === 'takvim') setDate(d);
-          }}
-        />
-      )}
-      {toast && <div className="toast" role="status">{toast}</div>}
-    </Shell>
+        {draft && meta && (
+          <NewAppointmentDialog
+            meta={meta}
+            initial={draft}
+            onClose={() => setDraft(null)}
+            onCreated={(a) => {
+              setDraft(null);
+              setVersion((v) => v + 1);
+              setToast(`${a.patient.name} için randevu kaydedildi.`);
+              if (route === 'takvim') setDate(clinicDate(new Date(a.startsAt)));
+            }}
+          />
+        )}
+        {toast && <div className="toast" role="status">{toast}</div>}
+      </Shell>
+    </>
   );
 }

@@ -71,7 +71,7 @@ export interface ShiftView {
 
 export interface MetaView {
   units: Named[];
-  doctors: (Named & { role: 'HEKIM' | 'GECE_HEKIMI'; shifts: ShiftView[] })[];
+  doctors: (Named & { role: 'YONETICI' | 'HEKIM' | 'GECE_HEKIMI'; shifts: ShiftView[] })[];
   procedureTypes: (Named & { defaultDurationMin: number })[];
 }
 

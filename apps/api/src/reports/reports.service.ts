@@ -139,7 +139,15 @@ export class ReportsService {
     const docs = await this.db
       .select({ id: users.id, name: users.fullName })
       .from(users)
-      .where(and(eq(users.active, true), inArray(users.role, ['HEKIM', 'GECE_HEKIMI']), selfId ? eq(users.id, selfId) : undefined));
+      .where(
+        and(
+          eq(users.active, true),
+          inArray(users.role, ['YONETICI', 'HEKIM', 'GECE_HEKIMI']),
+          sql`exists (select 1 from ${shifts} where ${shifts.userId} = ${users.id})`,
+          selfId ? eq(users.id, selfId) : undefined,
+        ),
+      )
+      .orderBy(users.role, users.fullName);
     if (!docs.length) return [];
     const sh = await this.db.select().from(shifts).where(inArray(shifts.userId, docs.map((d) => d.id)));
     const days: string[] = [];
@@ -158,6 +166,6 @@ export class ReportsService {
         const booked = mine.reduce((n, r) => n + (r.endsAt.getTime() - r.startsAt.getTime()) / 60_000, 0);
         return { id: d.id, name: d.name, appointments: mine.length, occupancy: shiftMin ? Math.min(100, Math.round((booked / shiftMin) * 100)) : null };
       })
-      .sort((a, b) => b.appointments - a.appointments);
+;
   }
 }

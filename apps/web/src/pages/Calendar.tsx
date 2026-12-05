@@ -6,7 +6,9 @@ import {
   type MetaView,
 } from '@dentclub/shared';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
 import { api } from '../api';
+import { Avatar } from '../components/Avatar';
 import { addDays, clinicDate, fromMin, hm, longDay, minutesOfDay, phone, toMin, weekday } from '../format';
 import { useSession } from '../session';
 import './calendar.css';
@@ -28,13 +30,14 @@ interface Props {
   date: string;
   onDate(d: string): void;
   meta: MetaView | null;
+  toneOf(doctorId: string): number | null;
   /** Değişince liste yeniden yüklenir (ör. yeni randevu eklendi). */
   version: number;
   onSlot(doctorId: string, startsAt: string): void;
   onNew(): void;
 }
 
-export function Calendar({ date, onDate, meta, version, onSlot, onNew }: Props) {
+export function Calendar({ date, onDate, meta, toneOf, version, onSlot, onNew }: Props) {
   const { can } = useSession();
   const [list, setList] = useState<AppointmentView[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -106,23 +109,23 @@ export function Calendar({ date, onDate, meta, version, onSlot, onNew }: Props) 
         </div>
         <div className="row">
           <div className="daynav" role="group" aria-label="Gün seç">
-            <button className="btn small" onClick={() => onDate(addDays(date, -1))} aria-label="Önceki gün">‹</button>
+            <button className="icon-btn small" onClick={() => onDate(addDays(date, -1))} aria-label="Önceki gün"><ChevronLeft size={16} strokeWidth={1.5} /></button>
             <button className="btn small" onClick={() => onDate(clinicDate())}>Bugün</button>
-            <button className="btn small" onClick={() => onDate(addDays(date, 1))} aria-label="Sonraki gün">›</button>
+            <button className="icon-btn small" onClick={() => onDate(addDays(date, 1))} aria-label="Sonraki gün"><ChevronRight size={16} strokeWidth={1.5} /></button>
             <input type="date" value={date} onChange={(e) => e.target.value && onDate(e.target.value)} aria-label="Tarih" />
           </div>
-          {can('randevu:yaz') && <button className="btn primary" onClick={onNew}>+ Yeni randevu</button>}
+          {can('randevu:yaz') && <button className="btn primary" onClick={onNew}><Plus size={16} strokeWidth={1.5} />Yeni randevu</button>}
         </div>
       </header>
 
       {error && <div className="alert" role="alert">{error}</div>}
 
-      <div className="cal-wrap">
+      <div className="cal-wrap glass">
         <div className="cal" style={{ gridTemplateColumns: `56px repeat(${doctors.length}, minmax(180px, 1fr))` }}>
           <div className="cal-corner" />
           {doctors.map((d) => (
-            <div key={d.id} className="cal-head">
-              <strong>{d.name}</strong>
+            <div key={d.id} className={`cal-head doc-${toneOf(d.id) ?? 1}`}>
+              <span className="who"><Avatar name={d.name} tone={toneOf(d.id)} /><strong>{d.name}</strong></span>
               <small>
                 {d.shifts.filter((s) => s.weekday === wd).map((s) => `${s.startsAt}–${s.endsAt === '00:00' ? '24:00' : s.endsAt}`).join(', ') || 'Vardiya yok'}
               </small>
@@ -141,7 +144,7 @@ export function Calendar({ date, onDate, meta, version, onSlot, onNew }: Props) 
             return (
               <div
                 key={d.id}
-                className={`cal-col ${can('randevu:yaz') ? 'writable' : ''}`}
+                className={`cal-col doc-${toneOf(d.id) ?? 1} ${can('randevu:yaz') ? 'writable' : ''}`}
                 style={{ height, backgroundSize: `100% ${60 * PX}px` }}
                 onClick={(e) => slotClick(e, d.id)}
               >
@@ -161,7 +164,7 @@ export function Calendar({ date, onDate, meta, version, onSlot, onNew }: Props) 
                       onClick={() => setSelected(a)}
                       title={`${hm(a.startsAt)} ${a.patient.name}`}
                     >
-                      <span className="blk-time">{hm(a.startsAt)}–{hm(a.endsAt)}</span>
+                      <span className="blk-time"><i className="dot" aria-hidden="true" />{hm(a.startsAt)}–{hm(a.endsAt)}<span className="sr">, {APPOINTMENT_STATUS_LABELS[a.status]}</span></span>
                       <strong>{a.patient.name}</strong>
                       <span className="blk-meta">{[a.procedure?.name, a.unit?.name].filter(Boolean).join(' · ')}</span>
                       {(a.isEmergency || a.patient.noShowCount >= 2) && <span className="blk-flag">{a.isEmergency ? 'Acil' : 'Gelmeme riski'}</span>}
@@ -176,23 +179,26 @@ export function Calendar({ date, onDate, meta, version, onSlot, onNew }: Props) 
       </div>
 
       <ul className="legend" aria-label="Durum renkleri">
-        {(['PLANLANDI', 'GELDI', 'TAMAMLANDI', 'GELMEDI', 'IPTAL'] as const).map((s) => (
-          <li key={s} className={`st-${s}`}><i />{APPOINTMENT_STATUS_LABELS[s]}{s === 'GELDI' ? ' / Odada' : ''}</li>
+        {meta?.doctors.map((d) => (
+          <li key={d.id} className="who"><Avatar name={d.name} tone={toneOf(d.id)} size="sm" />{d.name}</li>
+        ))}
+        {(['ONAYLANDI', 'GELDI', 'TAMAMLANDI', 'GELMEDI'] as const).map((s) => (
+          <li key={s} className={`st-${s}`}><i className="dot" />{APPOINTMENT_STATUS_LABELS[s]}{s === 'GELDI' ? ' / Odada' : s === 'GELMEDI' ? ' / İptal' : ''}</li>
         ))}
         <li className="off-key"><i />Vardiya dışı</li>
       </ul>
 
       {selected && (
-        <aside className="drawer" aria-label="Randevu ayrıntısı">
+        <aside className="drawer glass" aria-label="Randevu ayrıntısı">
           <header>
             <h2>{selected.patient.name}</h2>
-            <button className="btn small" onClick={() => setSelected(null)} aria-label="Kapat">✕</button>
+            <button className="icon-btn small" onClick={() => setSelected(null)} aria-label="Kapat"><X size={16} strokeWidth={1.5} /></button>
           </header>
           <span className={`status st-${selected.status}`}>{APPOINTMENT_STATUS_LABELS[selected.status]}</span>
           <dl>
             <dt>Saat</dt><dd>{hm(selected.startsAt)}–{hm(selected.endsAt)}</dd>
             <dt>İşlem</dt><dd>{selected.procedure?.name ?? '—'}</dd>
-            <dt>Hekim</dt><dd>{selected.doctor.name}</dd>
+            <dt>Hekim</dt><dd><span className="who"><Avatar name={selected.doctor.name} tone={toneOf(selected.doctor.id)} size="sm" />{selected.doctor.name}</span></dd>
             <dt>Ünit</dt><dd>{selected.unit?.name ?? '—'}</dd>
             <dt>Telefon</dt><dd>{phone(selected.patient.phone)}</dd>
             {selected.note && (<><dt>Not</dt><dd>{selected.note}</dd></>)}

@@ -1,11 +1,26 @@
 import type { Permission, Role } from '@dentclub/shared';
+import {
+  CalendarDays,
+  ChartColumn,
+  ClipboardList,
+  FlaskConical,
+  LayoutDashboard,
+  LogOut,
+  type LucideIcon,
+  Package,
+  SlidersHorizontal,
+  Users,
+  Wallet,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import { IS_DEMO } from '../api';
 import { useSession } from '../session';
+import { Logo, type Theme, ThemeToggle } from '../theme';
+import { Avatar } from './Avatar';
 import './shell.css';
 
-const ROLE_LABELS: Record<Role, string> = {
-  YONETICI: 'Yönetici',
+export const ROLE_LABELS: Record<Role, string> = {
+  YONETICI: 'Yönetici hekim',
   HEKIM: 'Hekim',
   GECE_HEKIMI: 'Gece hekimi',
   ASISTAN: 'Asistan',
@@ -15,57 +30,86 @@ const ROLE_LABELS: Record<Role, string> = {
 interface NavItem {
   route: string;
   label: string;
-  icon: string;
+  short: string;
+  icon: LucideIcon;
   perm: Permission;
   /** Henüz yapılmamış ekranlar: Jira görevi */
   soon?: string;
 }
 
 const NAV: NavItem[] = [
-  { route: 'pano', label: 'Bugün', icon: 'M4 13h6V4H4zm0 7h6v-5H4zm10 0h6v-9h-6zm0-16v5h6V4z', perm: 'randevu:oku' },
-  { route: 'takvim', label: 'Takvim', icon: 'M7 2v2H4v18h16V4h-3V2h-2v2H9V2zm-1 8h12v10H6z', perm: 'randevu:oku' },
-  { route: 'hastalar', label: 'Hastalar', icon: 'M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10m0 2c-4 0-9 2-9 5v3h18v-3c0-3-5-5-9-5', perm: 'hasta:oku', soon: 'DENT-6' },
-  { route: 'planlar', label: 'Tedavi planları', icon: 'M5 3h10l4 4v14H5zm2 6h10v2H7zm0 4h10v2H7zm0 4h6v2H7z', perm: 'plan:oku', soon: 'DENT-9' },
-  { route: 'lab', label: 'Laboratuvar', icon: 'M9 2h6v2h-1v5l6 11v2H4v-2l6-11V4H9z', perm: 'lab:yaz', soon: 'DENT-15' },
-  { route: 'odemeler', label: 'Ödemeler', icon: 'M2 6h20v12H2zm2 2v2h16V8zm0 6v2h6v-2z', perm: 'odeme:oku', soon: 'DENT-16' },
-  { route: 'stok', label: 'Stok', icon: 'M3 7l9-5 9 5v10l-9 5-9-5zm9 2L6 6v9l6 3z', perm: 'stok:yaz', soon: 'DENT-18' },
-  { route: 'raporlar', label: 'Raporlar', icon: 'M4 20V10h3v10zm6 0V4h3v16zm6 0v-7h3v7z', perm: 'rapor:oku', soon: 'DENT-19' },
-  { route: 'ayarlar', label: 'Ayarlar', icon: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8m9 5v-2l-2.4-.6-.7-1.7 1.3-2.1-1.4-1.4-2.1 1.3-1.7-.7L13 3h-2l-.6 2.4-1.7.7-2.1-1.3-1.4 1.4 1.3 2.1-.7 1.7L3 11v2l2.4.6.7 1.7-1.3 2.1 1.4 1.4 2.1-1.3 1.7.7L11 21h2l.6-2.4 1.7-.7 2.1 1.3 1.4-1.4-1.3-2.1.7-1.7z', perm: 'ayar:yonet', soon: 'DENT-12' },
+  { route: 'pano', label: 'Genel Bakış', short: 'Ana Sayfa', icon: LayoutDashboard, perm: 'randevu:oku' },
+  { route: 'takvim', label: 'Takvim', short: 'Randevu', icon: CalendarDays, perm: 'randevu:oku' },
+  { route: 'hastalar', label: 'Hastalar', short: 'Hastalar', icon: Users, perm: 'hasta:oku', soon: 'DENT-6' },
+  { route: 'planlar', label: 'Tedavi Planları', short: 'Planlar', icon: ClipboardList, perm: 'plan:oku', soon: 'DENT-9' },
+  { route: 'lab', label: 'Laboratuvar', short: 'Lab', icon: FlaskConical, perm: 'lab:yaz', soon: 'DENT-15' },
+  { route: 'odemeler', label: 'Ödemeler', short: 'Ödemeler', icon: Wallet, perm: 'odeme:oku', soon: 'DENT-16' },
+  { route: 'stok', label: 'Stok', short: 'Stok', icon: Package, perm: 'stok:yaz', soon: 'DENT-18' },
+  { route: 'raporlar', label: 'Raporlar', short: 'Raporlar', icon: ChartColumn, perm: 'rapor:oku', soon: 'DENT-19' },
+  { route: 'ayarlar', label: 'Ayarlar', short: 'Ayarlar', icon: SlidersHorizontal, perm: 'ayar:yonet', soon: 'DENT-12' },
 ];
 
-export function Shell({ route, children }: { route: string; children: ReactNode }) {
+/** Mobil alt menüde gösterilecek bölümler (en fazla 5). */
+const MOBILE = ['pano', 'takvim', 'hastalar', 'odemeler', 'raporlar'];
+
+interface Props {
+  route: string;
+  theme: Theme;
+  onTheme(t: Theme): void;
+  toneOf(userId: string): number | null;
+  children: ReactNode;
+}
+
+export function Shell({ route, theme, onTheme, toneOf, children }: Props) {
   const { user, logout, can } = useSession();
   if (!user) return null;
   const items = NAV.filter((n) => can(n.perm));
+  const mobile = items.filter((n) => MOBILE.includes(n.route)).slice(0, 5);
 
   return (
     <div className="shell">
-      <aside className="side">
-        <div className="brand">
-          <span className="logo" aria-hidden="true">DC</span>
-          <span className="wordmark">DENTCLUB</span>
-        </div>
-        <nav>
+      <aside className="side glass">
+        <Logo size={112} />
+        <nav aria-label="Ana menü">
           {items.map((n) => (
             <a key={n.route} href={`#${n.route}`} className={route === n.route ? 'on' : ''} aria-current={route === n.route ? 'page' : undefined}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d={n.icon} fill="currentColor" /></svg>
+              <n.icon size={18} strokeWidth={1.5} aria-hidden="true" />
               <span>{n.label}</span>
               {n.soon && <em title={`Jira ${n.soon}`}>yakında</em>}
             </a>
           ))}
         </nav>
         <div className="me">
+          <Avatar name={user.fullName} tone={toneOf(user.id)} size="lg" />
           <div>
             <strong>{user.fullName}</strong>
             <small>{ROLE_LABELS[user.role]}</small>
           </div>
-          <button className="btn small" onClick={logout}>Çıkış</button>
+          <button className="icon-btn plain small" onClick={logout} aria-label="Çıkış yap" title="Çıkış yap">
+            <LogOut size={16} strokeWidth={1.5} />
+          </button>
         </div>
       </aside>
+
       <div className="main">
-        {IS_DEMO && <div className="demo-bar">Önizleme: örnek verilerle çalışıyor, yaptığınız değişiklikler sayfa yenilenince sıfırlanır.</div>}
+        <div className="topbar">
+          {IS_DEMO && <span className="demo-tag">Önizleme · örnek veriler</span>}
+          <ThemeToggle theme={theme} onChange={onTheme} />
+          <button className="icon-btn mobile-only" onClick={logout} aria-label="Çıkış yap">
+            <LogOut size={16} strokeWidth={1.5} />
+          </button>
+        </div>
         {children}
       </div>
+
+      <nav className="pillbar glass" aria-label="Alt menü">
+        {mobile.map((n) => (
+          <a key={n.route} href={`#${n.route}`} className={route === n.route ? 'on' : ''} aria-current={route === n.route ? 'page' : undefined}>
+            <n.icon size={20} strokeWidth={1.5} aria-hidden="true" />
+            <span>{n.short}</span>
+          </a>
+        ))}
+      </nav>
     </div>
   );
 }
@@ -73,9 +117,12 @@ export function Shell({ route, children }: { route: string; children: ReactNode 
 export function Soon({ item }: { item: string }) {
   const n = NAV.find((x) => x.route === item);
   return (
-    <section className="soon">
-      <h1>{n?.label ?? 'Sayfa bulunamadı'}</h1>
-      {n?.soon ? <p className="muted">Bu ekran Jira {n.soon} görevinde geliştirilecek.</p> : <a href="#pano">Bugün ekranına dön</a>}
+    <section className="page">
+      <div className="glass card soon">
+        {n && <n.icon size={28} strokeWidth={1.25} aria-hidden="true" />}
+        <h1>{n?.label ?? 'Sayfa bulunamadı'}</h1>
+        {n?.soon ? <p className="muted">Bu ekran Jira {n.soon} görevinde geliştirilecek.</p> : <a className="btn" href="#pano">Genel Bakış'a dön</a>}
+      </div>
     </section>
   );
 }

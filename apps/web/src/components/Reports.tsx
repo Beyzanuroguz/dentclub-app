@@ -1,6 +1,8 @@
 import { PATIENT_SOURCE_LABELS, type ReportPeriod, type ReportSummary } from '@dentclub/shared';
 import { useEffect, useState } from 'react';
 import { api } from '../api';
+import { Avatar } from './Avatar';
+import { Ring } from './Ring';
 import './reports.css';
 
 const PERIODS: { key: ReportPeriod; label: string; unit: string }[] = [
@@ -10,7 +12,7 @@ const PERIODS: { key: ReportPeriod; label: string; unit: string }[] = [
 ];
 
 /** Bugün ekranındaki rapor kartları (yalnız rapor:oku yetkisi olanlar). */
-export function Reports() {
+export function Reports({ toneOf }: { toneOf(doctorId: string): number | null }) {
   const [period, setPeriod] = useState<ReportPeriod>('week');
   const [data, setData] = useState<ReportSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -45,8 +47,8 @@ export function Reports() {
       </div>
       {error && <div className="alert" role="alert">{error}</div>}
 
-      <div className="rcards">
-        <article className="rcard">
+      <div className="rcards stagger">
+        <article className="glass card rcard">
           <header>
             <h3>{period === 'quarter' ? 'Haftalara göre randevu' : 'Günlere göre randevu'}</h3>
             {data && <span>{data.total} randevu · {p.unit} {data.previousTotal}</span>}
@@ -67,7 +69,7 @@ export function Reports() {
           </div>
         </article>
 
-        <article className="rcard">
+        <article className="glass card rcard">
           <header>
             <h3>Yeni hastalar nereden geldi?</h3>
             {data && <span>{data.newPatients} yeni hasta</span>}
@@ -86,7 +88,7 @@ export function Reports() {
           </div>
         </article>
 
-        <article className="rcard">
+        <article className="glass card rcard">
           <header>
             <h3>Gelmeme oranı</h3>
             <span>Son 8 hafta</span>
@@ -103,18 +105,17 @@ export function Reports() {
           <div className="trend-labels"><span>8 hafta önce</span><span>Bu hafta</span></div>
         </article>
 
-        <article className="rcard">
+        <article className="glass card rcard">
           <header>
-            <h3>Hekim bazında randevu ve doluluk</h3>
+            <h3>Hekim doluluğu</h3>
             <span>{p.label}</span>
           </header>
-          <div className="docs">
+          <div className="rings">
             {data?.doctors.map((d) => (
-              <div key={d.id} className="doc">
-                <div><strong>{d.name}</strong><span><b>{d.appointments}</b> randevu{d.occupancy !== null && ` · %${d.occupancy} dolu`}</span></div>
-                <div className="meter" title={d.occupancy !== null ? `Doluluk %${d.occupancy}` : 'Vardiya tanımlı değil'}>
-                  <i style={{ width: `${d.occupancy ?? 0}%` }} />
-                </div>
+              <div key={d.id} className="ring-item">
+                <Ring value={d.occupancy ?? 0} size={92} tone={toneOf(d.id)} label={`${d.name} doluluk %${d.occupancy ?? 0}`} />
+                <span className="who"><Avatar name={d.name} tone={toneOf(d.id)} size="sm" />{d.name.replace(/^Dt\.\s*/, '').split(' ')[0]}</span>
+                <small>{d.appointments} randevu</small>
               </div>
             ))}
           </div>

@@ -21,8 +21,9 @@ const WD = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 import { type Api, ApiError, type NewAppointment, type SessionUser } from './types';
 
 export const DEMO_USERS: { email: string; fullName: string; role: Role; label: string }[] = [
-  { email: 'yonetici@demo', fullName: 'Dt. Elif Aydın', role: 'YONETICI', label: 'Yönetici hekim' },
-  { email: 'hekim@demo', fullName: 'Dt. Murat Demir', role: 'HEKIM', label: 'Hekim' },
+  { email: 'bersu@demo', fullName: 'Dt. Bersu Leylek', role: 'YONETICI', label: 'Yönetici hekim' },
+  { email: 'nazli@demo', fullName: 'Dt. Nazlı Alpdoğan', role: 'HEKIM', label: 'Hekim' },
+  { email: 'gece@demo', fullName: 'Dt. Gece', role: 'GECE_HEKIMI', label: 'Gece hekimi' },
   { email: 'asistan@demo', fullName: 'Selin Koç', role: 'ASISTAN', label: 'Asistan' },
 ];
 
@@ -39,9 +40,9 @@ const P = (name: string) => procs.find((p) => p.name === name)!;
 const day = (from: number, to: number, s: string, e: string) =>
   Array.from({ length: to - from + 1 }, (_, i) => ({ weekday: from + i, startsAt: s, endsAt: e }));
 const doctors: MetaView['doctors'] = [
-  { id: 'd1', name: 'Dt. Elif Aydın', role: 'HEKIM', shifts: day(1, 6, '09:00', '18:00') },
-  { id: 'd2', name: 'Dt. Murat Demir', role: 'HEKIM', shifts: day(1, 6, '09:00', '18:00') },
-  { id: 'd3', name: 'Dt. Kerem Yılmaz', role: 'GECE_HEKIMI', shifts: day(1, 7, '18:00', '00:00') },
+  { id: 'd1', name: 'Dt. Bersu Leylek', role: 'YONETICI', shifts: day(1, 6, '09:00', '18:00') },
+  { id: 'd2', name: 'Dt. Nazlı Alpdoğan', role: 'HEKIM', shifts: day(1, 6, '09:00', '18:00') },
+  { id: 'd3', name: 'Dt. Gece', role: 'GECE_HEKIMI', shifts: day(1, 7, '18:00', '00:00') },
 ];
 
 interface DemoPatient extends PatientSummary { source: string }
@@ -123,7 +124,8 @@ export const demoApi: Api = {
     await sleep();
     const u = DEMO_USERS.find((x) => x.email === email.trim().toLowerCase());
     if (!u) throw new ApiError(401, 'E-posta ya da şifre hatalı.');
-    session = { id: u.email, fullName: u.fullName, role: u.role, permissions: ROLE_PERMISSIONS[u.role] };
+    const doc = doctors.find((d) => d.name === u.fullName);
+    session = { id: doc?.id ?? u.email, fullName: u.fullName, role: u.role, permissions: ROLE_PERMISSIONS[u.role] };
     return session;
   },
   async restore() {
@@ -251,7 +253,7 @@ export const demoApi: Api = {
       sources,
       newPatients: sources.reduce((n, x) => n + x.count, 0),
       noShow: rates.map((rate, i) => ({ weekStart: addDays(mon, (i - 7) * 7), rate })),
-      doctors: doctors.map((d) => {
+      doctors: doctors.filter((d) => session?.role !== 'GECE_HEKIMI' || d.id === session.id).map((d) => {
         const mine = live.filter((r) => r.doctorId === d.id);
         const shiftMin = days.reduce((n, day) => n + d.shifts.filter((x) => x.weekday === weekday(day)).reduce((m, x) => m + toMin(x.endsAt) - toMin(x.startsAt), 0), 0);
         const booked = mine.reduce((n, r) => n + (new Date(r.endsAt).getTime() - new Date(r.startsAt).getTime()) / 60000, 0);

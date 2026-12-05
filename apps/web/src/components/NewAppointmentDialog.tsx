@@ -7,6 +7,7 @@ import {
   type PatientSummary,
 } from '@dentclub/shared';
 import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { Plus, Search, X } from 'lucide-react';
 import { api, ApiError, type QuickPatient } from '../api';
 import { at, phone, weekday } from '../format';
 
@@ -114,7 +115,7 @@ export function NewAppointmentDialog({ meta, initial, onClose, onCreated }: Prop
       <form className="dialog" onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="na-title">
         <header>
           <h2 id="na-title">Yeni randevu</h2>
-          <button type="button" className="btn small" onClick={onClose} aria-label="Kapat">✕</button>
+          <button type="button" className="icon-btn small" onClick={onClose} aria-label="Kapat"><X size={16} strokeWidth={1.5} /></button>
         </header>
 
         {error && <div className="alert" role="alert">{error}</div>}
@@ -151,7 +152,7 @@ export function NewAppointmentDialog({ meta, initial, onClose, onCreated }: Prop
               )}
               {q.trim().length >= 2 && !results.length && <p className="muted">Kayıtlı hasta bulunamadı.</p>}
               <button type="button" className="btn small" onClick={() => { setCreating(true); const [f, ...l] = q.trim().split(/\s+/); if (!/\d/.test(q)) setNp({ ...emptyPatient, firstName: f ?? '', lastName: l.join(' ') }); }}>
-                + Yeni hasta ekle
+                <Plus size={14} strokeWidth={1.5} />Yeni hasta ekle
               </button>
             </>
           ) : (
@@ -175,7 +176,7 @@ export function NewAppointmentDialog({ meta, initial, onClose, onCreated }: Prop
               {np.source === 'TAVSIYE' && (
                 <Field id="np-ref" label="Kim önerdi?"><input id="np-ref" value={np.referredBy} onChange={set('referredBy')} /></Field>
               )}
-              <button type="button" className="btn small" style={{ justifySelf: 'start', alignSelf: 'end' }} onClick={() => { setCreating(false); setExisting(null); setFields({}); }}>Kayıtlı hastalarda ara</button>
+              <button type="button" className="btn small" style={{ justifySelf: 'start', alignSelf: 'end' }} onClick={() => { setCreating(false); setExisting(null); setFields({}); }}><Search size={14} strokeWidth={1.5} />Kayıtlı hastalarda ara</button>
             </div>
           )}
         </fieldset>

@@ -32,6 +32,24 @@ export async function seed(db: NodePgDatabase<typeof schema>): Promise<void> {
     .onConflictDoNothing();
   await db.insert(schema.procedureTypes).values(SEED_PROCEDURES).onConflictDoNothing();
 
+  // Örnek hekimler ve vardiyaları (SEED_DOCTORS=1 ile)
+  if (process.env.SEED_DOCTORS === '1') {
+    const pw = await hashPassword(process.env.SEED_DOCTOR_PASSWORD ?? 'degistirin-1234');
+    const docs = [
+      { fullName: 'Dt. Bersu Leylek', email: 'bersu@dentclub.local', role: 'YONETICI' as const, days: [1, 2, 3, 4, 5, 6], from: '09:00', to: '18:00' },
+      { fullName: 'Dt. Nazlı Alpdoğan', email: 'nazli@dentclub.local', role: 'HEKIM' as const, days: [1, 2, 3, 4, 5, 6], from: '09:00', to: '18:00' },
+      { fullName: 'Dt. Gece', email: 'gece@dentclub.local', role: 'GECE_HEKIMI' as const, days: [1, 2, 3, 4, 5, 6, 7], from: '18:00', to: '00:00' },
+    ];
+    for (const d of docs) {
+      const [u] = await db
+        .insert(schema.users)
+        .values({ fullName: d.fullName, email: d.email, passwordHash: pw, role: d.role })
+        .onConflictDoNothing()
+        .returning();
+      if (u) await db.insert(schema.shifts).values(d.days.map((weekday) => ({ userId: u.id, weekday, startsAt: d.from, endsAt: d.to })));
+    }
+  }
+
   const email = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.SEED_ADMIN_PASSWORD;
   if (email && password) {
