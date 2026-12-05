@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import { at } from '../format';
+import { demoApi } from './demo';
+
+// Önizleme verisi gerçek API ile aynı kuralları uygulamalı.
+describe('önizleme API kuralları', () => {
+  const day = '2027-01-04'; // Pazartesi
+
+  it('vardiya dışı randevu reddedilir, acil geçer', async () => {
+    const [p] = await demoApi.searchPatients('ayşe');
+    await expect(demoApi.createAppointment({ patientId: p.id, doctorId: 'd1', startsAt: at(day, '07:00'), isEmergency: false })).rejects.toThrow('vardiya');
+    await expect(demoApi.createAppointment({ patientId: p.id, doctorId: 'd1', startsAt: at(day, '07:00'), isEmergency: true })).resolves.toBeTruthy();
+  });
+
+  it('hekim çakışması engellenir', async () => {
+    const [p] = await demoApi.searchPatients('mehmet');
+    await demoApi.createAppointment({ patientId: p.id, doctorId: 'd2', startsAt: at(day, '12:00'), durationMin: 30, isEmergency: false });
+    await expect(demoApi.createAppointment({ patientId: p.id, doctorId: 'd2', startsAt: at(day, '12:15'), isEmergency: false })).rejects.toThrow('başka randevusu');
+  });
+
+  it('mükerrer hasta mevcut kaydı döner, kaynak zorunlu', async () => {
+    const [p] = await demoApi.searchPatients('zeynep');
+    await expect(demoApi.quickPatient({ firstName: 'Yeni', lastName: 'Kişi', phone: '5551112233', source: '' as never })).rejects.toThrow();
+    await expect(demoApi.quickPatient({ firstName: p.firstName, lastName: p.lastName, phone: p.phone, source: 'KAPIDAN' })).rejects.toMatchObject({ status: 409, existing: { id: p.id } });
+  });
+
+  it('iptal nedeni zorunlu, tamamlanan randevu geri alınamaz', async () => {
+    const [p] = await demoApi.searchPatients('emre');
+    const a = await demoApi.createAppointment({ patientId: p.id, doctorId: 'd1', startsAt: at(day, '15:00'), durationMin: 20, isEmergency: false });
+    await expect(demoApi.changeStatus(a.id, 'IPTAL')).rejects.toThrow('İptal nedeni');
+    await demoApi.changeStatus(a.id, 'GELDI');
+    await demoApi.changeStatus(a.id, 'ODADA');
+    await demoApi.changeStatus(a.id, 'TAMAMLANDI');
+    await expect(demoApi.changeStatus(a.id, 'PLANLANDI')).rejects.toThrow();
+  });
+});
