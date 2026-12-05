@@ -1,2 +1,195 @@
-// Dentclub veri modeli. Tablolar DENT-27 ile eklenecek.
-export {};
+/**
+ * Dentclub veri modeli v1 (DENT-27).
+ * Kapsam: kullanıcı/rol, vardiya, ünit, kurum, hasta, işlem tipi, randevu,
+ * bekleme listesi, erişim logu. Diğer modüller kendi görevleriyle eklenir.
+ */
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  date,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  smallint,
+  text,
+  time,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+const id = () => uuid('id').primaryKey().defaultRandom();
+const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
+const updatedAt = () =>
+  timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date());
+
+export const roleEnum = pgEnum('role', ['YONETICI', 'HEKIM', 'GECE_HEKIMI', 'ASISTAN']);
+
+/** Klinik personeli. Hastalar ayrı tabloda; hasta girişi DENT-20 ile gelir. */
+export const users = pgTable('users', {
+  id: id(),
+  fullName: text('full_name').notNull(),
+  email: text('email').notNull().unique(),
+  phone: text('phone'),
+  passwordHash: text('password_hash').notNull(),
+  role: roleEnum('role').notNull(),
+  active: boolean('active').notNull().default(true),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/** Hekim vardiyaları: randevu yalnız vardiya içinde verilir (gece hekimi 18:00–24:00). */
+export const shifts = pgTable(
+  'shifts',
+  {
+    id: id(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    /** 1 = Pazartesi … 7 = Pazar */
+    weekday: smallint('weekday').notNull(),
+    startsAt: time('starts_at').notNull(),
+    endsAt: time('ends_at').notNull(),
+  },
+  (t) => [
+    index('shifts_user_idx').on(t.userId),
+    check('shifts_weekday_chk', sql`${t.weekday} between 1 and 7`),
+  ],
+);
+
+/** Tedavi üniti (koltuk). Klinikte 3 adet. */
+export const units = pgTable('units', {
+  id: id(),
+  name: text('name').notNull().unique(),
+  active: boolean('active').notNull().default(true),
+});
+
+/** Anlaşmalı kurum / sigorta. Gizli bilgi: yalnız yönetici görür. */
+export const institutions = pgTable('institutions', {
+  id: id(),
+  name: text('name').notNull().unique(),
+  note: text('note'),
+  active: boolean('active').notNull().default(true),
+  createdAt: createdAt(),
+});
+
+export const patientSourceEnum = pgEnum('patient_source', [
+  'KAPIDAN',
+  'TAVSIYE',
+  'TELEFON',
+  'WHATSAPP',
+  'INSTAGRAM',
+  'WEB',
+  'KURUM',
+  'DIGER',
+]);
+
+export const patients = pgTable(
+  'patients',
+  {
+    id: id(),
+    firstName: text('first_name').notNull(),
+    lastName: text('last_name').notNull(),
+    /** TC kimlik no; yabancı hastada boş, pasaport dolu. */
+    nationalId: text('national_id'),
+    passportNo: text('passport_no'),
+    nationality: text('nationality'),
+    preferredLanguage: text('preferred_language').notNull().default('tr'),
+    birthDate: date('birth_date'),
+    phone: text('phone').notNull(),
+    email: text('email'),
+    address: text('address'),
+    billingAddress: text('billing_address'),
+    /** Çocuk ya da kısıtlı hastada veli/vasi. */
+    guardianName: text('guardian_name'),
+    guardianPhone: text('guardian_phone'),
+    institutionId: uuid('institution_id').references(() => institutions.id),
+    source: patientSourceEnum('source').notNull(),
+    referredBy: text('referred_by'),
+    note: text('note'),
+    kvkkConsentAt: timestamp('kvkk_consent_at', { withTimezone: true }),
+    /** Ticari ileti izni ayrı sorulur (İYS). */
+    marketingConsent: boolean('marketing_consent').notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex('patients_national_id_uq').on(t.nationalId).where(sql`${t.nationalId} is not null`),
+    uniqueIndex('patients_passport_uq').on(t.passportNo).where(sql`${t.passportNo} is not null`),
+    index('patients_phone_idx').on(t.phone),
+    index('patients_name_idx').on(t.lastName, t.firstName),
+  ],
+);
+
+/** İşlem tipleri ve standart randevu süreleri (muayene 20 dk, kanal 60 dk …). */
+export const procedureTypes = pgTable('procedure_types', {
+  id: id(),
+  name: text('name').notNull().unique(),
+  defaultDurationMin: integer('default_duration_min').notNull().default(60),
+  active: boolean('active').notNull().default(true),
+});
+
+export const appointmentStatusEnum = pgEnum('appointment_status', [
+  'PLANLANDI',
+  'ONAYLANDI',
+  'GELDI',
+  'ODADA',
+  'TAMAMLANDI',
+  'GELMEDI',
+  'IPTAL',
+]);
+
+export const appointments = pgTable(
+  'appointments',
+  {
+    id: id(),
+    patientId: uuid('patient_id').notNull().references(() => patients.id),
+    doctorId: uuid('doctor_id').notNull().references(() => users.id),
+    unitId: uuid('unit_id').references(() => units.id),
+    procedureTypeId: uuid('procedure_type_id').references(() => procedureTypes.id),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    status: appointmentStatusEnum('status').notNull().default('PLANLANDI'),
+    isEmergency: boolean('is_emergency').notNull().default(false),
+    note: text('note'),
+    cancelReason: text('cancel_reason'),
+    createdById: uuid('created_by_id').references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index('appointments_doctor_time_idx').on(t.doctorId, t.startsAt),
+    index('appointments_unit_time_idx').on(t.unitId, t.startsAt),
+    index('appointments_patient_idx').on(t.patientId),
+    check('appointments_time_chk', sql`${t.endsAt} > ${t.startsAt}`),
+  ],
+);
+
+/** Boşalan saat önerilecek hastalar. */
+export const waitlist = pgTable('waitlist', {
+  id: id(),
+  patientId: uuid('patient_id').notNull().references(() => patients.id, { onDelete: 'cascade' }),
+  doctorId: uuid('doctor_id').references(() => users.id),
+  procedureTypeId: uuid('procedure_type_id').references(() => procedureTypes.id),
+  preferredNote: text('preferred_note'),
+  resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+  createdAt: createdAt(),
+});
+
+/** KVKK: kim, hangi hasta kaydına, ne zaman, ne yaptı. */
+export const accessLogs = pgTable(
+  'access_logs',
+  {
+    id: id(),
+    userId: uuid('user_id').references(() => users.id),
+    patientId: uuid('patient_id').references(() => patients.id),
+    action: text('action').notNull(),
+    detail: text('detail'),
+    ip: text('ip'),
+    at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('access_logs_patient_idx').on(t.patientId, t.at), index('access_logs_user_idx').on(t.userId, t.at)],
+);
