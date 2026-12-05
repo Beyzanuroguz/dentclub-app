@@ -12,9 +12,12 @@ import {
   type DashboardToday,
   type MetaView,
   type PatientSummary,
+  type ReportSummary,
   type Role,
 } from '@dentclub/shared';
 import { addDays, at, clinicDate, minutesOfDay, toMin, weekday } from '../format';
+
+const WD = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 import { type Api, ApiError, type NewAppointment, type SessionUser } from './types';
 
 export const DEMO_USERS: { email: string; fullName: string; role: Role; label: string }[] = [
@@ -73,6 +76,8 @@ function seedDay(date: string, now: Date) {
   let geldi = false;
   for (const [doctorId, time, proc, unitId, pi] of plan) {
     if (!doctors.find((d) => d.id === doctorId)!.shifts.some((s) => s.weekday === wd)) continue;
+    // Örnek veride günler birbirinin aynısı olmasın
+    if (date !== clinicDate() && (pi * 7 + wd * 3) % 5 === 0) continue;
     const startsAt = at(date, time);
     const endsAt = new Date(new Date(startsAt).getTime() + P(proc).defaultDurationMin * 60_000).toISOString();
     const s = new Date(startsAt).getTime();
@@ -219,5 +224,39 @@ export const demoApi: Api = {
     patients.push(p);
     return p;
   },
+  async reports(period) {
+    await sleep(120);
+    const today = clinicDate();
+    const mon = addDays(today, 1 - weekday(today));
+    let buckets: { start: string; end: string; label: string }[];
+    if (period === 'week') buckets = WD.map((label, i) => ({ start: addDays(mon, i), end: addDays(mon, i + 1), label }));
+    else if (period === 'month') {
+      buckets = [];
+      for (let d = `${today.slice(0, 8)}01`; d.slice(0, 7) === today.slice(0, 7); d = addDays(d, 1)) buckets.push({ start: d, end: addDays(d, 1), label: String(Number(d.slice(8))) });
+    } else buckets = Array.from({ length: 13 }, (_, i) => { const st = addDays(mon, (i - 12) * 7); return { start: st, end: addDays(st, 7), label: `${Number(st.slice(8))}.${Number(st.slice(5, 7))}` }; });
+    const days: string[] = [];
+    for (let d = buckets[0].start; d < buckets[buckets.length - 1].end; d = addDays(d, 1)) { days.push(d); ensureDay(d); }
+    const live = rows.filter((r) => r.status !== 'IPTAL' && days.includes(clinicDate(new Date(r.startsAt))));
+    const scale = period === 'week' ? 1 : period === 'month' ? 4 : 12;
+    const base: [ReportSummary['sources'][number]['source'], number][] = [['KAPIDAN', 6], ['TAVSIYE', 4], ['INSTAGRAM', 3], ['TELEFON', 2], ['WHATSAPP', 1], ['WEB', 1]];
+    const sources = base.map(([source, n]) => ({ source, count: n * scale }));
+    const rates = [22, 19, 24, 18, 20, 16, 15, 12];
+    return {
+      period,
+      from: at(buckets[0].start, '00:00'),
+      to: at(buckets[buckets.length - 1].end, '00:00'),
+      buckets: buckets.map((b) => ({ start: b.start, label: b.label, count: live.filter((r) => { const d = clinicDate(new Date(r.startsAt)); return d >= b.start && d < b.end; }).length, isCurrent: today >= b.start && today < b.end })),
+      total: live.length,
+      previousTotal: Math.round(live.length * 0.93),
+      sources,
+      newPatients: sources.reduce((n, x) => n + x.count, 0),
+      noShow: rates.map((rate, i) => ({ weekStart: addDays(mon, (i - 7) * 7), rate })),
+      doctors: doctors.map((d) => {
+        const mine = live.filter((r) => r.doctorId === d.id);
+        const shiftMin = days.reduce((n, day) => n + d.shifts.filter((x) => x.weekday === weekday(day)).reduce((m, x) => m + toMin(x.endsAt) - toMin(x.startsAt), 0), 0);
+        const booked = mine.reduce((n, r) => n + (new Date(r.endsAt).getTime() - new Date(r.startsAt).getTime()) / 60000, 0);
+        return { id: d.id, name: d.name, appointments: mine.length, occupancy: shiftMin ? Math.min(100, Math.round((booked / shiftMin) * 100)) : null };
+      }).sort((a, b) => b.appointments - a.appointments),
+    };
+  },
 };
-

@@ -73,4 +73,5 @@ export const httpApi: Api = {
   changeStatus: (id, status, cancelReason) => call(`/appointments/${id}/status`, json('PATCH', { status, cancelReason })),
   searchPatients: (q) => call(`/patients?q=${encodeURIComponent(q)}`),
   quickPatient: (input) => call('/patients/quick', json('POST', input)),
+  reports: (period) => call(`/reports/summary?period=${period}`),
 };

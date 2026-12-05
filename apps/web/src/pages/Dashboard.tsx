@@ -2,6 +2,7 @@ import type { AppointmentStatus, DashboardToday } from '@dentclub/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { AppointmentRow } from '../components/AppointmentRow';
+import { Reports } from '../components/Reports';
 import { hm, longDay } from '../format';
 import { useSession } from '../session';
 import './dashboard.css';
@@ -64,6 +65,8 @@ export function Dashboard({ onNew }: { onNew(): void }) {
           </div>
         ))}
       </div>
+
+      {can('rapor:oku') && <Reports />}
 
       <div className="dash">
         <div className="dash-main">

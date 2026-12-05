@@ -6,6 +6,8 @@ import type {
   PatientSource,
   PatientSummary,
   Permission,
+  ReportPeriod,
+  ReportSummary,
   Role,
 } from '@dentclub/shared';
 
@@ -60,4 +62,5 @@ export interface Api {
   changeStatus(id: string, status: AppointmentStatus, cancelReason?: string): Promise<AppointmentView>;
   searchPatients(q: string): Promise<PatientSummary[]>;
   quickPatient(input: QuickPatient): Promise<PatientSummary>;
+  reports(period: ReportPeriod): Promise<ReportSummary>;
 }

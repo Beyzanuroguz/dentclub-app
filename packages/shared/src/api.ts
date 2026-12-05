@@ -107,3 +107,23 @@ export interface DashboardToday {
   /** Bekleme salonundakiler (GELDI). */
   waiting: AppointmentView[];
 }
+
+export const REPORT_PERIODS = ['week', 'month', 'quarter'] as const;
+export type ReportPeriod = (typeof REPORT_PERIODS)[number];
+
+export interface ReportSummary {
+  period: ReportPeriod;
+  from: string;
+  to: string;
+  /** Dönemdeki randevular (iptaller hariç); hafta/ay için gün, çeyrek için hafta dilimleri. */
+  buckets: { start: string; label: string; count: number; isCurrent: boolean }[];
+  total: number;
+  previousTotal: number;
+  /** Dönemde kaydı açılan hastaların kaynağı, çoktan aza. */
+  sources: { source: PatientSource; count: number }[];
+  newPatients: number;
+  /** Son 8 haftanın gelmeme oranı (%), eskiden yeniye. */
+  noShow: { weekStart: string; rate: number | null }[];
+  /** Hekim başına randevu ve vardiya doluluğu (%). */
+  doctors: { id: string; name: string; appointments: number; occupancy: number | null }[];
+}
