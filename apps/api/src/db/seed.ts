@@ -4,7 +4,7 @@
  * SEED_ADMIN_EMAIL ve SEED_ADMIN_PASSWORD verilirse bir yönetici kullanıcı oluşturulur.
  */
 import 'dotenv/config';
-import { drizzle } from 'drizzle-orm/node-postgres';
+import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { hashPassword } from '../auth/password';
 import * as schema from './schema';
@@ -25,7 +25,7 @@ export const SEED_PROCEDURES: { name: string; defaultDurationMin: number }[] = [
   { name: 'Acil', defaultDurationMin: 30 },
 ];
 
-export async function seed(db: ReturnType<typeof drizzle<typeof schema>>): Promise<void> {
+export async function seed(db: NodePgDatabase<typeof schema>): Promise<void> {
   await db
     .insert(schema.units)
     .values(SEED_UNITS.map((name) => ({ name })))

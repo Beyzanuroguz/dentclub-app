@@ -1,7 +1,6 @@
 node_modules/
 dist/
 build/
-.next/
 .turbo/
 coverage/
 *.log
@@ -9,3 +8,4 @@ coverage/
 .env.*
 !.env.example
 .DS_Store
+dist-demo/

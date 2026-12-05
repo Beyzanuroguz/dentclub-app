@@ -1,0 +1,30 @@
+.shell { min-height: 100%; display: grid; grid-template-columns: 232px minmax(0, 1fr); }
+.side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 18px; padding: 18px 12px; background: var(--panel); border-right: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px; font-weight: 800; font-size: 18px; color: var(--brand); }
+.brand svg { width: 26px; height: 26px; }
+.side nav { display: grid; gap: 2px; overflow-y: auto; }
+.side nav a { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 10px; border-radius: 8px; color: var(--ink); text-decoration: none; font-weight: 600; }
+.side nav a span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side nav a svg { width: 20px; height: 20px; flex: none; color: var(--muted); }
+.side nav a:hover { background: var(--tint); }
+.side nav a.on { background: var(--brand); color: var(--brand-ink); }
+.side nav a.on svg { color: var(--brand-ink); }
+.side nav em { margin-left: auto; font-style: normal; font-size: 11px; font-weight: 600; color: var(--muted); }
+.side nav a.on em { color: var(--brand-ink); }
+.me { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 10px 0; border-top: 1px solid var(--line); }
+.me strong { display: block; font-size: 14px; }
+.me small { display: block; }
+.main { min-width: 0; }
+.demo-bar { padding: 8px max(3vw, 16px); background: var(--wait-tint); color: var(--wait); font-size: 13px; font-weight: 600; }
+.page { padding: 24px max(3vw, 16px) 48px; display: grid; gap: 20px; }
+.page-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+.soon { padding: 48px max(3vw, 16px); display: grid; gap: 8px; }
+
+@media (max-width: 860px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .side { position: sticky; z-index: 20; height: auto; flex-direction: row; align-items: center; padding: 8px 12px; gap: 8px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .brand span, .me div, .side nav em, .side nav a span { display: none; }
+  .side nav { display: flex; overflow-x: auto; flex: 1; }
+  .side nav a { flex: none; padding: 0 12px; }
+  .me { margin: 0; padding: 0; border: 0; }
+}

@@ -10,7 +10,7 @@ Dentclub Diş Polikliniği için randevu, hasta kaydı, anamnez, diş şeması, 
 
 | Klasör | İçerik |
 |---|---|
-| `apps/web` | Klinik web paneli (Next.js) |
+| `apps/web` | Klinik web paneli (Vite + React; `pnpm --filter @dentclub/web build:demo` örnek verili önizleme üretir) |
 | `apps/api` | API (NestJS, Drizzle ORM, PostgreSQL) |
 | `apps/mobile` | Hekim ve hasta mobil uygulamaları (React Native, DENT-13) |
 | `packages/shared` | Ortak tipler, roller ve yetki matrisi |

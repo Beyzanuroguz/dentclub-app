@@ -60,9 +60,18 @@ export interface Named {
   name: string;
 }
 
+export interface ShiftView {
+  /** 1 = Pazartesi … 7 = Pazar */
+  weekday: number;
+  /** 'HH:MM' */
+  startsAt: string;
+  /** 'HH:MM'; '00:00' gece yarısı demektir */
+  endsAt: string;
+}
+
 export interface MetaView {
   units: Named[];
-  doctors: (Named & { role: 'HEKIM' | 'GECE_HEKIMI' })[];
+  doctors: (Named & { role: 'HEKIM' | 'GECE_HEKIMI'; shifts: ShiftView[] })[];
   procedureTypes: (Named & { defaultDurationMin: number })[];
 }
 
