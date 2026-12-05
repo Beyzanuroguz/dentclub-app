@@ -1,27 +1,37 @@
 /*
-  VOICE   Sakin, klinik, hızlı: asistan gün boyu bu ekranda.
-  IDEA    Kliniğin randevu defteri: saat çizgili sayfa, hekim sütunları.
-  COLOUR  Beyaz zemin, derin petrol #0f5c6e ana renk, açık su #e7f2f4 destek, mercan #d9534f uyarı.
-  TYPE    Manrope; 4 boyut: 13 / 15 / 18 / 28.
-  LAYOUT  Solda dar menü, üstte gün başlığı, içerik tam genişlik.
+  VOICE   Sakin, butik klinik: Dentclub kimliği.
+  IDEA    Kliniğin randevu defteri; antrasit kapak, krem sayfalar.
+  COLOUR  Antrasit #2B292D, krem #F3EBDD, fildişi zemin #FAF7F1; durumlar: hardal, adaçayı, kiremit.
+  TYPE    Başlıklar Cormorant Garamond, logo Cinzel, metin Manrope.
+  LAYOUT  Solda antrasit menü, krem zemin üzerinde beyaz kartlar.
 */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#ffffff, #0e1a1f);
-  --panel: light-dark(#f5f8f9, #14242b);
-  --line: light-dark(#e1e8ea, #24363e);
-  --ink: light-dark(#14202b, #e6eef0);
-  --muted: light-dark(#5b6b74, #93a6ae);
-  --brand: light-dark(#0f5c6e, #4fb3c8);
-  --brand-ink: light-dark(#ffffff, #06161b);
-  --tint: light-dark(#e7f2f4, #173039);
-  --warn: light-dark(#d9534f, #ff8a80);
-  --warn-tint: light-dark(#fbeaea, #3a1f1f);
-  --ok: light-dark(#2f7d4f, #7fd1a0);
-  --ok-tint: light-dark(#e6f3eb, #183326);
-  --wait: light-dark(#b7791f, #f2c46b);
-  --wait-tint: light-dark(#fbf1df, #36290f);
-  --radius: 10px;
+  --bg: light-dark(#FAF7F1, #1B1A1E);
+  --card: light-dark(#FFFFFF, #232126);
+  --panel: light-dark(#F6F2EA, #2A282D);
+  --line: light-dark(#E7E0D4, #36333A);
+  --ink: light-dark(#1F1D21, #F3EBDD);
+  --muted: light-dark(#6E6A70, #B4ADA4);
+  --brand: light-dark(#2B292D, #F3EBDD);
+  --brand-ink: light-dark(#F3EBDD, #1F1D21);
+  --side: #2B292D;
+  --side-ink: #F3EBDD;
+  --cream: #F3EBDD;
+  --tint: light-dark(#EFEAE2, #34313A);
+  --plan: light-dark(#8C857A, #B4ADA4);
+  --plan-ink: light-dark(#4A464C, #DCD5C9);
+  --warn: light-dark(#8E3B31, #F0AAA0);
+  --warn-bar: #A9483E;
+  --warn-tint: light-dark(#F3E2DE, #3A2622);
+  --ok: light-dark(#3F5E45, #A9C2AC);
+  --ok-bar: #5E7D63;
+  --ok-tint: light-dark(#E6ECE3, #22302A);
+  --wait: light-dark(#7A5A1E, #E0B566);
+  --wait-bar: #C9973F;
+  --wait-tint: light-dark(#F4E9D3, #3A3229);
+  --radius: 12px;
+  --serif: 'Cormorant Garamond', Georgia, serif;
 }
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
@@ -29,14 +39,14 @@
 html, body, #root { height: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 Manrope, system-ui, sans-serif; }
 h1, h2, h3 { margin: 0; line-height: 1.15; }
-h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.01em; }
-h2 { font-size: 18px; font-weight: 700; }
+h1 { font-family: var(--serif); font-size: 44px; font-weight: 600; line-height: 1; }
+h2 { font-family: var(--serif); font-size: 24px; font-weight: 600; }
 small, .muted { color: var(--muted); font-size: 13px; }
 button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); cursor: pointer; font-weight: 600; white-space: nowrap; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid light-dark(#DCD5C9, #45414A); background: var(--card); cursor: pointer; font-weight: 600; white-space: nowrap; }
 .btn:hover { border-color: var(--brand); }
 .btn.primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
 .btn.danger { color: var(--warn); }
@@ -45,7 +55,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .field { display: grid; gap: 4px; }
 .field label { font-size: 13px; font-weight: 600; color: var(--muted); }
-.field input, .field select, .field textarea { min-height: 42px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-size: 16px; }
+.field input, .field select, .field textarea { min-height: 46px; padding: 8px 12px; border: 1px solid light-dark(#DCD5C9, #45414A); border-radius: 10px; background: var(--card); font-size: 16px; }
 .field textarea { min-height: 70px; resize: vertical; }
 .field .err { color: var(--warn); font-size: 13px; }
 .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
@@ -57,32 +67,32 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .badge.warn { background: var(--warn-tint); color: var(--warn); }
 
 /* durum renkleri: takvim blokları ve rozetler ortak */
-.st-PLANLANDI { --st: var(--brand); --st-bg: var(--tint); }
-.st-ONAYLANDI { --st: var(--brand); --st-bg: var(--tint); }
-.st-GELDI { --st: var(--wait); --st-bg: var(--wait-tint); }
-.st-ODADA { --st: var(--wait); --st-bg: var(--wait-tint); }
-.st-TAMAMLANDI { --st: var(--ok); --st-bg: var(--ok-tint); }
-.st-GELMEDI { --st: var(--warn); --st-bg: var(--warn-tint); }
-.st-IPTAL { --st: var(--muted); --st-bg: var(--panel); }
+.st-PLANLANDI { --st: var(--plan-ink); --st-bar: var(--plan); --st-bg: var(--tint); }
+.st-ONAYLANDI { --st: var(--plan-ink); --st-bar: var(--plan); --st-bg: var(--tint); }
+.st-GELDI { --st: var(--wait); --st-bar: var(--wait-bar); --st-bg: var(--wait-tint); }
+.st-ODADA { --st: var(--wait); --st-bar: var(--wait-bar); --st-bg: var(--wait-tint); }
+.st-TAMAMLANDI { --st: var(--ok); --st-bar: var(--ok-bar); --st-bg: var(--ok-tint); }
+.st-GELMEDI { --st: var(--warn); --st-bar: var(--warn-bar); --st-bg: var(--warn-tint); }
+.st-IPTAL { --st: var(--muted); --st-bar: var(--muted); --st-bg: var(--panel); }
 .status { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--st); background: var(--st-bg); white-space: nowrap; }
 
 .dialog-back { position: fixed; inset: 0; background: rgb(10 20 25 / 0.45); display: grid; place-items: center; padding: 16px; z-index: 50; }
-.dialog { width: min(640px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: var(--bg); border-radius: 14px; padding: 22px; display: grid; gap: 16px; box-shadow: 0 20px 60px rgb(0 0 0 / 0.25); }
+.dialog { width: min(680px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: var(--bg); border-radius: 18px; padding: 28px; display: grid; gap: 16px; box-shadow: 0 20px 60px rgb(0 0 0 / 0.25); }
 .dialog header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 
 /* yeni randevu formu */
 .na-section { border: 0; margin: 0; padding: 0; display: grid; gap: 12px; }
-.na-section legend { padding: 0; margin-bottom: 8px; font-weight: 800; font-size: 13px; color: var(--brand); }
-.picked { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px; border-radius: var(--radius); background: var(--tint); }
+.na-section legend { padding: 0; margin-bottom: 8px; font-family: Cinzel, serif; font-size: 12px; letter-spacing: 0.2em; color: var(--muted); text-transform: uppercase; }
+.picked { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px; border-radius: var(--radius); background: light-dark(#F3EBDD, #34313A); }
 .picked strong, .picked small { display: block; }
-.results { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 8px; max-height: 220px; overflow-y: auto; }
+.results { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--card); max-height: 220px; overflow-y: auto; }
 .results button { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; border: 0; border-top: 1px solid var(--line); background: none; text-align: start; cursor: pointer; }
 .results li:first-child button { border-top: 0; }
-.results button:hover { background: var(--tint); }
+.results button:hover { background: light-dark(#F3EBDD, #34313A); }
 .results small { color: var(--muted); }
 .grid2.tight { gap: 8px; }
 .check { display: flex; gap: 10px; align-items: flex-start; padding-top: 22px; cursor: pointer; }
-.check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--warn); }
+.check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--warn-bar); }
 .check strong, .check small { display: block; }
 .alert.exists { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; }
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 60; padding: 12px 18px; border-radius: 10px; background: var(--ink); color: var(--bg); font-weight: 600; box-shadow: 0 8px 30px rgb(0 0 0 / 0.25); }

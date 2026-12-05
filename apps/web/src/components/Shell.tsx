@@ -42,8 +42,8 @@ export function Shell({ route, children }: { route: string; children: ReactNode 
     <div className="shell">
       <aside className="side">
         <div className="brand">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4c-1.6-1.2-4-1.6-5.5-.4-2 1.5-1.6 4.6-.7 7.1.7 2 1 3.9 1.5 6.1.3 1.6.9 2.5 1.8 2.5 1 0 1.2-1.6 1.5-3.4.3-1.6.7-2.5 1.4-2.5s1.1.9 1.4 2.5c.3 1.8.5 3.4 1.5 3.4.9 0 1.5-.9 1.8-2.5.5-2.2.8-4.1 1.5-6.1.9-2.5 1.3-5.6-.7-7.1C16 2.4 13.6 2.8 12 4z" fill="currentColor" /></svg>
-          <span>Dentclub</span>
+          <span className="logo" aria-hidden="true">DC</span>
+          <span className="wordmark">DENTCLUB</span>
         </div>
         <nav>
           {items.map((n) => (
